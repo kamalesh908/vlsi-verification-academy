@@ -79,7 +79,7 @@ details.lesson summary{color:#252525;cursor:pointer}
 <div class="side-label">LEARNING SPACE</div><nav class="nav">
 <button class="active" data-view="dashboard">Home</button>
 <button type="button" data-view="library" data-scroll-target="svIndex">SystemVerilog</button>
-<button type="button" data-view="library" data-scroll-target="uvmIndex">UVM</button>
+<button type="button" id="topUvmButton" data-view="library" style="position:relative;z-index:20;pointer-events:auto" onclick="document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='library'));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.id==='topUvmButton'));document.getElementById('crumb').textContent='Learning Space / UVM';window.scrollTo(0,0);setTimeout(function(){var t=document.getElementById('uvmIndex');if(t)t.scrollIntoView({behavior:'smooth',block:'start'});},150)">UVM</button>
 <button type="button" data-view="library" data-scroll-target="systemcIndex">SystemC</button>
 <button data-view="interview">Interview Questions</button>
 <button data-view="quiz">Quiz</button>
