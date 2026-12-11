@@ -59,21 +59,35 @@ details.lesson summary{color:#252525;cursor:pointer}
 @media(max-width:950px){.sidebar{gap:12px}.nav{gap:2px}.nav button{padding:7px 8px}}
 @media(max-width:650px){.sidebar{display:block;padding:12px 14px}.logo{padding:3px 5px 10px}.nav{display:flex;overflow:auto;flex-wrap:nowrap}.nav button{white-space:nowrap;width:auto;font-size:12px}.topbar{height:42px;padding:0 14px}.content{padding:18px 14px 45px}.welcome{padding:20px}.course-grid,.two,.roadmap{grid-template-columns:1fr}.tool-grid{grid-template-columns:repeat(2,1fr)}}
 
+
+/* Reference-style information architecture: compact header navigation and topic directory */
+.sidebar{display:flex;align-items:center;gap:22px;padding:14px max(20px,calc((100% - 1160px)/2));border-bottom:1px solid #d8d8d8}
+.sidebar .logo{flex:0 0 auto}
+.nav{flex:1;display:flex;align-items:center;gap:0}
+.nav button{font-size:14px;padding:8px 11px;border-bottom:2px solid transparent}
+.nav button:hover,.nav button.active{background:#f2f6fa;color:#1769aa;border-bottom-color:#2476b9}
+.nav button[data-view="library"]{cursor:pointer}
+#library .section-title{border-bottom:1px solid #e5e5e5;padding-bottom:8px}
+#library .lesson{border:0;border-bottom:1px solid #e6e6e6;padding:12px 4px}
+#library .lesson summary{color:#1769aa}
+#library .course{box-shadow:none}
+@media(max-width:760px){.sidebar{display:block;padding:12px 14px}.sidebar .logo{padding:3px 5px 10px}.nav{overflow-x:auto;flex-wrap:nowrap}.nav button{white-space:nowrap}}
+
 </style></head>
 <body><div class="app">
 <aside class="sidebar"><div class="logo">VLSI <span>ACADEMY</span></div>
 <div class="side-label">LEARNING SPACE</div><nav class="nav">
-<button class="active" data-view="dashboard"><span class="ico">▦</span>Dashboard</button>
-<button data-view="courses"><span class="ico">▤</span>Course library</button>
-<button data-view="labs"><span class="ico">⌘</span>Practice labs</button>
-<button data-view="quiz"><span class="ico">✓</span>Quiz center</button>
-<button data-view="roadmap"><span class="ico">⇢</span>Learning roadmap</button>
-<button data-view="guide"><span class="ico">▣</span>Verification Guide</button>
-<div class="side-label">REFERENCE</div>
-<button data-view="protocols"><span class="ico">⇄</span>Protocols</button>
-<button data-view="tools"><span class="ico">⚙</span>EDA tools</button>
-<button data-view="interview"><span class="ico">◇</span>Interview prep</button>
-<button data-view="library"><span class="ico">▤</span>Tutorial library</button>
+<button class="active" data-view="dashboard">Home</button>
+<button data-view="library" onclick="showView('library');setTimeout(()=>document.getElementById('svIndex').scrollIntoView({behavior:'smooth'}),50)">SystemVerilog</button>
+<button data-view="library" onclick="showView('library');setTimeout(()=>document.getElementById('uvmIndex').scrollIntoView({behavior:'smooth'}),50)">UVM</button>
+<button data-view="library" onclick="showView('library');setTimeout(()=>document.getElementById('systemcIndex').scrollIntoView({behavior:'smooth'}),50)">SystemC</button>
+<button data-view="interview">Interview Questions</button>
+<button data-view="quiz">Quiz</button>
+<button data-view="library">Tutorial Library</button>
+<button data-view="guide">Verification Guide</button>
+<button data-view="protocols">Protocols</button>
+<button data-view="labs">Practice Labs</button>
+<button data-view="tools">EDA Tools</button>
 </nav><div class="side-note">Your verification journey<br><b style="color:var(--teal)">Learn · Practice · Sign off</b><br><br>Progress is saved in this browser.</div></aside>
 <div class="main"><header class="topbar"><div class="crumb" id="crumb">Learning Space / Dashboard</div><div class="profile">● LEARNER</div></header>
 <div class="content">
@@ -106,7 +120,7 @@ endmodule</pre><p><b>Exercise:</b> Add a second test for overflow, then create a
 <section class="view" id="quiz"><div class="eyebrow">Check your understanding</div><h1>Quiz center</h1><p style="color:var(--muted)">Answer these foundational verification questions. Your best score is saved locally.</p><div class="quizbox" id="quizBox"><div id="quizQuestion"></div><div class="quiz-options" id="quizOptions"></div><div class="feedback" id="quizFeedback"></div><button class="btn" id="nextQuestion" style="display:none" onclick="nextQ()">Next question →</button><div id="quizResult"></div></div></section>
 <section class="view" id="library">
 <div class="eyebrow">Topic-by-topic learning hub</div><h1>Verification Tutorial Library</h1>
-<p style="color:var(--muted);max-width:850px">A structured reference library inspired by the breadth of established verification tutorial sites. The explanations, examples and exercises here are original academy material. Work through a track, practice each concept and use the interview bank to check your understanding.</p>
+<p style="color:var(--muted);max-width:850px">A structured reference library inspired by the breadth of established verification tutorial sites. The explanations, examples and exercises here are original academy material. Work through a track, practice each concept and use the interview bank to check your understanding.</p><div class="reference-intro" style="border-bottom:1px solid #ddd;padding:0 0 18px;margin-bottom:22px"><p style="font-size:15px;margin:0 0 8px">Tutorials with links to example code and practical exercises</p><p style="margin:0;color:#626b75">Explore SystemVerilog, UVM, SystemC, ASIC verification and interview preparation. Select a topic from the navigation or browse the tutorial index below.</p><p style="margin:10px 0 0"><a href="https://www.edaplayground.com/" target="_blank" rel="noopener">EDA Playground – edit, save and simulate HDL examples ↗</a></p></div>
 <div class="section-title"><h2>Choose a learning track</h2><p>Start with fundamentals, then build methodology skills</p></div>
 <div class="course-grid">
 <article class="course"><div class="symbol">{ }</div><div class="meta"><span>Track 01</span><span>SystemVerilog</span></div><h3>SystemVerilog Language</h3><p>Language essentials for verification: data types, arrays, OOP, constraints, processes, interfaces, assertions and coverage.</p><ul><li>Data types, enum, struct and union</li><li>Fixed, dynamic, associative arrays and queues</li><li>Procedural blocks, scheduling and fork/join</li><li>Tasks, functions and argument passing</li><li>Classes, constructors, inheritance and virtual methods</li><li>Randomization, constraint operators and distributions</li><li>Mailbox, semaphore, events and IPC</li><li>Virtual interfaces, modports and clocking blocks</li><li>SVA sequences, properties and implication</li><li>Covergroups, bins and cross coverage</li></ul><button onclick="showView('courses');document.getElementById('courseSearch').value='SystemVerilog';filterCourses()">Open SystemVerilog course →</button></article>
@@ -115,7 +129,7 @@ endmodule</pre><p><b>Exercise:</b> Add a second test for overflow, then create a
 <article class="course"><div class="symbol">✓</div><div class="meta"><span>Track 04</span><span>Testbench</span></div><h3>SystemVerilog Testbench Design</h3><p>Understand the structure of a self-checking testbench and the responsibility of each component.</p><ul><li>DUT, interface and top-level testbench</li><li>Transaction and stimulus generator</li><li>Driver and passive monitor</li><li>Reference model and scoreboard</li><li>Directed and constrained-random tests</li><li>Assertions, coverage and regression</li></ul><button onclick="showView('labs')">Open practice labs →</button></article>
 </div>
 
-<div class="section-title"><h2>SystemVerilog tutorial index</h2><p>Topic-wise reference path</p></div>
+<div class="section-title" id="svIndex"><h2>SystemVerilog tutorial index</h2><p>Topic-wise reference path</p></div>
 <div class="panel"><p style="color:var(--muted)">Study one topic at a time. Each item gives the learning objective and a small practice prompt. Use the SystemVerilog course for progress tracking.</p>
 <div class="two">
 <div>
@@ -136,7 +150,7 @@ endmodule</pre><p><b>Exercise:</b> Add a second test for overflow, then create a
 <details class="lesson"><summary><b>14 · Debugging and simulator workflow</b></summary><p>Understand compile/elaboration/runtime stages, seeds, logs, waveform inspection, assertions and reproducible failure reduction. Practice: record the exact command, seed and first failing cycle for a test.</p></details>
 <details class="lesson"><summary><b>15 · Verification planning and closure</b></summary><p>Map requirements to tests, assertions and coverage. Review code coverage, functional coverage, exclusions and regression status. Practice: write a closure checklist for a small FIFO IP.</p></details>
 </div></div></div>
-<div class="section-title"><h2>UVM tutorial index</h2><p>From transaction to reusable environment</p></div>
+<div class="section-title" id="uvmIndex"><h2>UVM tutorial index</h2><p>From transaction to reusable environment</p></div>
 <div class="panel"><div class="two">
 <div>
 <details class="lesson"><summary><b>01 · UVM concepts and architecture</b></summary><p>Understand uvm_object versus uvm_component, testbench hierarchy, factory creation and the role of each reusable component.</p></details>
@@ -210,7 +224,7 @@ assert property (hold_payload);</pre><p>Confirm that this rule matches the inter
   endtask
 endmodule</pre><p>Practice: add reset if required by your DUT, directed corner cases and a randomized loop.</p></details>
 </div>
-<div class="section-title"><h2>SystemC starter topics</h2><p>Supplementary learning track</p></div>
+<div class="section-title" id="systemcIndex"><h2>SystemC starter topics</h2><p>Supplementary learning track</p></div>
 <div class="panel"><p>SystemC uses C++ constructs and a simulation kernel to model hardware and systems. Begin with modules, ports, signals, SC_METHOD, SC_THREAD, sensitivity, events, clocks and transaction-level modeling. Practice by modeling a producer and consumer communicating through a simple handshake.</p></div>
 <div class="section-title"><h2>How to use external simulators</h2><p>Run and validate your examples</p></div>
 <div class="panel"><p>These snippets are starting points, not complete projects. Add a DUT, compile with your simulator, inspect warnings, run directed tests and verify results. EDA Playground is one browser-based option for experimenting with HDL code.</p><p><a href="https://www.edaplayground.com/" target="_blank" rel="noopener" style="color:var(--teal)">Open EDA Playground ↗</a></p></div>
