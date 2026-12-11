@@ -271,6 +271,97 @@ window.lessonContent = {
     "Track test intent, seed, configuration, failures, functional coverage and justified exclusions. Reproduce failures with the same seed and configuration.",
     "Write smoke, nightly and sign-off tiers for an APB/AXI subsystem.",
     "// Example regression intent\n// smoke: reset + basic read/write\n// nightly: random traffic + errors + multiple seeds\n// sign-off: requirement coverage + assertions + reviewed exclusions"
+  ],
+  [
+    "Factory deep dive and field automation",
+    "Factory registration lets UVM substitute implementations at runtime. Field automation supports common object operations such as copy, compare, print and pack.",
+    "Use type_id::create for factory-managed objects. Set overrides before creation and inspect factory paths when an override fails.",
+    "Override one agent's base packet with an error packet and compare two transaction objects.",
+    "class pkt extends uvm_sequence_item;\n  rand bit [7:0] addr;\n  `uvm_object_utils_begin(pkt)\n    `uvm_field_int(addr, UVM_ALL_ON)\n  `uvm_object_utils_end\n  function new(string name=\"pkt\"); super.new(name); endfunction\nendclass\n// pkt_b.copy(pkt_a);\n// if (!pkt_a.compare(pkt_b)) `uvm_error(\"CMP\",\"Mismatch\")"
+  ],
+  [
+    "Sequence responses, macros and default sequences",
+    "Sequences can receive driver responses. Macros shorten common sequence operations, while explicit item creation and start_item/finish_item improve debug visibility.",
+    "Use set_id_info(req) to route a response. Understand `uvm_do and `uvm_do_with before using them in complex flows.",
+    "Return a response status from a driver and retrieve it in the sequence.",
+    "rsp = apb_rsp::type_id::create(\"rsp\");\nrsp.set_id_info(req);\nrsp.status = APB_OK;\nseq_item_port.put_response(rsp);\n// Sequence side: get_response(rsp);"
+  ],
+  [
+    "Sequence libraries and virtual sequence coordination",
+    "Sequence libraries provide reusable traffic collections. Virtual sequences coordinate child sequences on multiple sequencers for subsystem scenarios.",
+    "Define selection mode and iteration count intentionally. Keep protocol-specific sequences on their own sequencers.",
+    "Run APB configuration and AXI data sequences concurrently from one virtual sequence.",
+    "task body();\n  fork\n    apb_cfg_seq.start(p_sequencer.apb_seqr);\n    axi_data_seq.start(p_sequencer.axi_seqr);\n  join\nendtask"
+  ],
+  [
+    "Advanced UVM phases and configuration objects",
+    "Phase callbacks, phase jumping and typed configuration objects support specialized environments. Configuration objects group settings such as active/passive mode and timeouts.",
+    "Use phases for their intended purpose. Validate configuration in build_phase; do not force phase jumps to hide unfinished work.",
+    "Create an agent configuration object and retrieve it during build_phase.",
+    "class apb_agent_cfg extends uvm_object;\n  `uvm_object_utils(apb_agent_cfg)\n  uvm_active_passive_enum is_active = UVM_ACTIVE;\n  int unsigned timeout_cycles = 50;\n  function new(string name=\"cfg\"); super.new(name); endfunction\nendclass"
+  ],
+  [
+    "TLM 1.0 blocking and nonblocking interfaces",
+    "TLM put/get/peek interfaces support transaction communication. Blocking methods may wait; try_put/try_get return immediately with success or failure.",
+    "Choose interfaces based on timing and backpressure. Match transaction types and connect ports in connect_phase.",
+    "Use try_get to consume a transaction only when one is available.",
+    "if (fifo.try_get(tr))\n  process_transaction(tr);\nelse\n  `uvm_info(\"FIFO\",\"No item available\",UVM_LOW)"
+  ],
+  [
+    "Analysis FIFO and scalable scoreboard connections",
+    "Analysis ports broadcast transactions. Analysis FIFOs buffer them so a scoreboard can consume requests and responses independently of monitor timing.",
+    "Connect analysis_port to analysis_export. Use separate streams for request and response observations.",
+    "Connect two monitor streams to independent scoreboard FIFOs.",
+    "uvm_tlm_analysis_fifo #(apb_item) req_fifo, rsp_fifo;\nfunction void connect_phase(uvm_phase phase);\n  mon.req_ap.connect(req_fifo.analysis_export);\n  mon.rsp_ap.connect(rsp_fifo.analysis_export);\nendfunction"
+  ],
+  [
+    "Out-of-order scoreboard and transaction ID matching",
+    "In-order scoreboards compare queue heads. Out-of-order protocols require matching by IDs/tags and handling of unexpected, missing or duplicate responses.",
+    "Use associative arrays keyed by ID. Add timeout and cleanup rules; never silently discard unmatched transactions.",
+    "Predict a response and store it by transaction ID until the matching response arrives.",
+    "bit [31:0] expected_by_id[int unsigned];\nexpected_by_id[req.id] = predict(req);\nif (!expected_by_id.exists(rsp.id))\n  `uvm_error(\"SB\",\"Unexpected response ID\")\nelse if (expected_by_id[rsp.id] !== rsp.data)\n  `uvm_error(\"SB\",\"Data mismatch\")\nelse expected_by_id.delete(rsp.id);"
+  ],
+  [
+    "Predictor and scoreboard separation",
+    "A predictor calculates expected behavior from accepted input transactions. A scoreboard handles matching, comparison and error reporting.",
+    "Keep prediction independent from DUT outputs. Define when state updates: request acceptance, response completion or specified side effect.",
+    "Implement byte-enable-aware write prediction for a 32-bit register.",
+    "function bit [31:0] predict_write(bit [31:0] oldv, wdata, bit [3:0] strb);\n  bit [31:0] v = oldv;\n  for (int i=0;i<4;i++) if (strb[i]) v[i*8+:8] = wdata[i*8+:8];\n  return v;\nendfunction"
+  ],
+  [
+    "RAL model hierarchy, access policies and maps",
+    "RAL contains blocks, registers, fields and address maps. Fields define bit positions, widths, reset values and access policies such as RW, RO and W1C.",
+    "Check offsets, widths, byte addressing, endianness and reset values. Do not run generic bit-bash tests blindly on volatile or side-effect fields.",
+    "Create a register map and add a control register at offset 0x10.",
+    "default_map = create_map(\"default_map\", 'h0, 4, UVM_LITTLE_ENDIAN);\ndefault_map.add_reg(ctrl_reg, 'h10, \"RW\");"
+  ],
+  [
+    "RAL frontdoor, backdoor, adapter and predictor",
+    "Frontdoor accesses use the bus and verify the register interface. Backdoor accesses use HDL paths and bypass bus behavior. Adapters translate bus items; predictors update the mirror.",
+    "Configure either auto-predict or monitor-driven prediction consistently. Confirm HDL paths and exclude unsuitable fields from generic tests.",
+    "Trace bus monitor to predictor to mirror and compare frontdoor read with backdoor peek.",
+    "reg_predictor.map = regmodel.default_map;\nreg_predictor.adapter = adapter;\nbus_mon.ap.connect(reg_predictor.bus_in);\n// Backdoor check:\nregmodel.ctrl.peek(status, value);"
+  ],
+  [
+    "RAL sequences, reset and side-effect testing",
+    "Register sequences test reset values, bit-bash behavior, access permissions and field combinations. Side effects such as clear-on-read and write-one-to-clear need custom expectations.",
+    "Review each generated operation against the specification. Document exclusions for volatile, reserved and side-effect fields.",
+    "Write a register test plan for RW, RO, W1C and clear-on-read fields.",
+    "uvm_reg_hw_reset_seq rs;\nrs = uvm_reg_hw_reset_seq::type_id::create(\"rs\");\nrs.model = regmodel;\nrs.start(null);"
+  ],
+  [
+    "Callbacks, events, reporting and debug",
+    "Callbacks add behavior at explicit hook points; factory overrides replace component types. UVM events/barriers synchronize processes. Reporting and topology tools help diagnose failures.",
+    "Use callbacks for optional behavior changes and overrides for replacement implementations. Debug missing item_done, config_db path errors, unconnected ports and objection leaks.",
+    "Print topology and synchronize a traffic sequence after configuration completes.",
+    "uvm_top.print_topology();\nuvm_event cfg_done = new(\"cfg_done\");\n// Producer: cfg_done.trigger();\n// Consumer: cfg_done.wait_trigger();"
+  ],
+  [
+    "Regression, performance and UVM sign-off",
+    "A robust regression includes smoke, directed, constrained-random, reset, error and stress scenarios. Sign-off connects requirements to tests, assertions, coverage and reviewed exclusions.",
+    "Record seed, test, configuration, source revision, simulator options and result. Reduce excessive logging in large regressions and preserve failing seeds.",
+    "Define smoke, nightly and sign-off suites for an APB/AXI block.",
+    "// smoke: reset + basic read/write\n// nightly: random traffic + errors + multiple seeds\n// sign-off: requirement coverage + assertions + reviewed exclusions"
   ]
 ],
   "sva": [
