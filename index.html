@@ -63,6 +63,106 @@ endmodule</pre><p><b>Exercise:</b> Add a second test for overflow, then create a
 <article class="course"><div class="symbol">C++</div><div class="meta"><span>Track 03</span><span>SystemC</span></div><h3>SystemC Foundations</h3><p>An introduction to transaction and system-level modeling concepts used alongside RTL verification.</p><ul><li>C++ refresh: classes, templates and namespaces</li><li>Modules, ports, signals and processes</li><li>SC_METHOD and SC_THREAD concepts</li><li>Events, sensitivity and simulation time</li><li>Clocked behavior and communication</li><li>SystemC testbench organization</li><li>Transaction-level modeling overview</li></ul><p><b>Practice:</b> model a simple producer-consumer handshake and trace events over simulation time.</p></article>
 <article class="course"><div class="symbol">✓</div><div class="meta"><span>Track 04</span><span>Testbench</span></div><h3>SystemVerilog Testbench Design</h3><p>Understand the structure of a self-checking testbench and the responsibility of each component.</p><ul><li>DUT, interface and top-level testbench</li><li>Transaction and stimulus generator</li><li>Driver and passive monitor</li><li>Reference model and scoreboard</li><li>Directed and constrained-random tests</li><li>Assertions, coverage and regression</li></ul><button onclick="showView('labs')">Open practice labs →</button></article>
 </div>
+
+<div class="section-title"><h2>SystemVerilog tutorial index</h2><p>Topic-wise reference path</p></div>
+<div class="panel"><p style="color:var(--muted)">Study one topic at a time. Each item gives the learning objective and a small practice prompt. Use the SystemVerilog course for progress tracking.</p>
+<div class="two">
+<div>
+<details class="lesson"><summary><b>01 · Language introduction and data types</b></summary><p>Understand 2-state and 4-state values, integral types, packed types, strings, events, typedef, enum, struct and union. Practice: model a bus response with an enum and a packed struct.</p></details>
+<details class="lesson"><summary><b>02 · Arrays and collection methods</b></summary><p>Compare fixed, dynamic, associative arrays and queues. Learn foreach, array locator, ordering and reduction methods. Practice: store packet bytes in a queue and find all entries matching a condition.</p></details>
+<details class="lesson"><summary><b>03 · Procedural statements and scheduling</b></summary><p>Study always_comb, always_ff, initial, if/case, loops, blocking and nonblocking assignments, event regions and race avoidance. Practice: explain why two clocked processes should use nonblocking assignments for state.</p></details>
+<details class="lesson"><summary><b>04 · Processes, tasks and functions</b></summary><p>Learn fork-join variants, wait fork, disable fork, automatic lifetime, task/function restrictions and argument directions. Practice: create a reusable task that sends a bus transfer and returns a status.</p></details>
+<details class="lesson"><summary><b>05 · Object-oriented programming</b></summary><p>Study class handles, constructors, this, static members, inheritance, virtual methods, polymorphism, casting, encapsulation and parameterized classes. Practice: extend a base transaction with a burst field.</p></details>
+<details class="lesson"><summary><b>06 · Randomization and constraints</b></summary><p>Study rand/randc, constraint blocks, inside, implication, foreach, unique, dist, soft, solve-before, inline constraints and randomize() failure handling. Practice: generate aligned addresses with legal burst lengths.</p></details>
+<details class="lesson"><summary><b>07 · IPC and synchronization</b></summary><p>Understand mailbox, semaphore and event synchronization. Practice: pass transactions from a producer process to a consumer without losing ordering.</p></details>
+<details class="lesson"><summary><b>08 · Interfaces and clocking blocks</b></summary><p>Bundle DUT signals in an interface; use modports to express directions and clocking blocks to define race-safe sampling/driving. Practice: define driver and monitor modports for a ready/valid bus.</p></details>
+<details class="lesson"><summary><b>09 · Assertions and temporal logic</b></summary><p>Learn property/sequence construction, implication, delays, repetition, $stable, $rose, disable iff and cover property. Practice: assert that payload remains stable while valid is waiting for ready.</p></details>
+<details class="lesson"><summary><b>10 · Functional coverage</b></summary><p>Build covergroups, coverpoints, bins, crosses, transition bins and coverage options. Practice: cross operation type with response status and explain any unreachable combination.</p></details>
+</div><div>
+<details class="lesson"><summary><b>11 · Array manipulation and DPI</b></summary><p>Explore array locator/reduction methods, slicing, multi-dimensional arrays and the purpose of DPI-C for connecting SystemVerilog with C code. Practice: write a small checksum helper and define its input/output contract.</p></details>
+<details class="lesson"><summary><b>12 · Verification coding patterns</b></summary><p>Combine transactions, drivers, monitors, scoreboards and reference models. Practice: create a self-checking adder testbench with directed and randomized vectors.</p></details>
+<details class="lesson"><summary><b>13 · SystemVerilog testbench architecture</b></summary><p>Study DUT, interface, test, transaction, generator, driver, monitor, agent, scoreboard and environment responsibilities. Practice: draw the data path from sequence generation to scoreboard comparison.</p></details>
+<details class="lesson"><summary><b>14 · Debugging and simulator workflow</b></summary><p>Understand compile/elaboration/runtime stages, seeds, logs, waveform inspection, assertions and reproducible failure reduction. Practice: record the exact command, seed and first failing cycle for a test.</p></details>
+<details class="lesson"><summary><b>15 · Verification planning and closure</b></summary><p>Map requirements to tests, assertions and coverage. Review code coverage, functional coverage, exclusions and regression status. Practice: write a closure checklist for a small FIFO IP.</p></details>
+</div></div></div>
+<div class="section-title"><h2>UVM tutorial index</h2><p>From transaction to reusable environment</p></div>
+<div class="panel"><div class="two">
+<div>
+<details class="lesson"><summary><b>01 · UVM concepts and architecture</b></summary><p>Understand uvm_object versus uvm_component, testbench hierarchy, factory creation and the role of each reusable component.</p></details>
+<details class="lesson"><summary><b>02 · Sequence item and field automation</b></summary><p>Define transaction fields, constraints and utility/field macros. Understand create, print, copy, clone, compare, pack and unpack methods.</p></details>
+<details class="lesson"><summary><b>03 · Sequences and sequence control</b></summary><p>Create sequences, start items, finish items, use macros carefully and control default sequences. Practice: send a write followed by a read transaction.</p></details>
+<details class="lesson"><summary><b>04 · Sequencer and arbitration</b></summary><p>Understand the sequencer-driver handshake, arbitration among sequences, locks, grabs and response handling.</p></details>
+<details class="lesson"><summary><b>05 · Configuration database</b></summary><p>Use set/get for virtual interfaces and configuration objects. Understand hierarchy paths, type matching and configuration debugging.</p></details>
+<details class="lesson"><summary><b>06 · UVM phases and objections</b></summary><p>Study build, connect, end_of_elaboration, start_of_simulation, run-time phases and extract/check/report phases. Learn objection raise/drop and phase completion.</p></details>
+</div><div>
+<details class="lesson"><summary><b>07 · Driver and monitor</b></summary><p>Implement pin-level driving and passive transaction collection. Understand analysis ports, sampling, reset handling and protocol timing.</p></details>
+<details class="lesson"><summary><b>08 · Agent and environment</b></summary><p>Configure active/passive agents and connect sequencer, driver, monitor, scoreboard and coverage components.</p></details>
+<details class="lesson"><summary><b>09 · Scoreboard and predictor</b></summary><p>Compare expected and observed transactions. Handle in-order/out-of-order traffic, IDs, queues, analysis FIFOs and reference models.</p></details>
+<details class="lesson"><summary><b>10 · TLM communication</b></summary><p>Learn put/get/peek interfaces, blocking and nonblocking variants, analysis ports/exports/imps and TLM FIFOs.</p></details>
+<details class="lesson"><summary><b>11 · Factory and callbacks</b></summary><p>Use type and instance overrides for reuse. Understand callback registration and extension points without modifying base components.</p></details>
+<details class="lesson"><summary><b>12 · RAL, adapter and predictor</b></summary><p>Model registers and fields, configure maps, connect bus adapters, predict mirrored values and verify reset/access policies.</p></details>
+</div></div></div>
+<div class="section-title"><h2>Original SystemVerilog code library</h2><p>Small examples to adapt and simulate</p></div>
+<div class="lesson-list">
+<details class="lesson"><summary><b>Queue operations</b></summary><pre class="code">module queue_example;
+  int data_q[$];
+  initial begin
+    data_q.push_back(10);
+    data_q.push_back(20);
+    data_q.push_front(5);
+    $display("queue=%p size=%0d", data_q, data_q.size());
+    $display("removed=%0d", data_q.pop_front());
+  end
+endmodule</pre><p>Practice: add a bounded queue policy and check behavior when it is full.</p></details>
+<details class="lesson"><summary><b>Constraint example: aligned address</b></summary><pre class="code">class bus_item;
+  rand bit [31:0] addr;
+  rand bit [2:0]  size;
+
+  constraint legal_addr {
+    addr inside {[32'h1000:32'h1FFF]};
+    addr[1:0] == 2'b00;
+  }
+  constraint legal_size {
+    size inside {0, 1, 2};
+  }
+endclass</pre><p>Practice: add a constraint that prevents a transfer from crossing a chosen boundary.</p></details>
+<details class="lesson"><summary><b>Interface and clocking block</b></summary><pre class="code">interface rv_if(input logic clk);
+  logic valid, ready;
+  logic [31:0] data;
+
+  clocking drv_cb @(posedge clk);
+    default output #1step;
+    output valid, data;
+    input  ready;
+  endclocking
+
+  modport DRIVER(clocking drv_cb);
+endinterface</pre><p>Practice: add a monitor clocking block and define how reset is observed.</p></details>
+<details class="lesson"><summary><b>Ready/valid assertion</b></summary><pre class="code">property hold_payload;
+  @(posedge clk) disable iff (!rst_n)
+    valid && !ready |=> valid && $stable(data);
+endproperty
+
+assert property (hold_payload);</pre><p>Confirm that this rule matches the interface specification before applying it to a DUT.</p></details>
+<details class="lesson"><summary><b>Self-checking adder test</b></summary><pre class="code">module adder_check;
+  logic [7:0] a, b;
+  logic [8:0] sum, expected;
+
+  // Instantiate the DUT and connect a, b and sum.
+
+  task automatic check(input logic [7:0] x, y);
+    a = x; b = y; expected = {1'b0,x} + {1'b0,y};
+    #1;
+    if (sum !== expected)
+      $error("Mismatch: a=%0d b=%0d exp=%0d got=%0d",
+             x, y, expected, sum);
+  endtask
+endmodule</pre><p>Practice: add reset if required by your DUT, directed corner cases and a randomized loop.</p></details>
+</div>
+<div class="section-title"><h2>SystemC starter topics</h2><p>Supplementary learning track</p></div>
+<div class="panel"><p>SystemC uses C++ constructs and a simulation kernel to model hardware and systems. Begin with modules, ports, signals, SC_METHOD, SC_THREAD, sensitivity, events, clocks and transaction-level modeling. Practice by modeling a producer and consumer communicating through a simple handshake.</p></div>
+<div class="section-title"><h2>How to use external simulators</h2><p>Run and validate your examples</p></div>
+<div class="panel"><p>These snippets are starting points, not complete projects. Add a DUT, compile with your simulator, inspect warnings, run directed tests and verify results. EDA Playground is one browser-based option for experimenting with HDL code.</p><p><a href="https://www.edaplayground.com/" target="_blank" rel="noopener" style="color:var(--teal)">Open EDA Playground ↗</a></p></div>
 <div class="section-title"><h2>Interview question bank</h2><p>Use these prompts for self-practice</p></div>
 <div class="lesson-list">
 <details class="lesson"><summary><b>SystemVerilog interview topics</b></summary><div style="padding:10px"><ol><li>Difference between logic, bit, wire and reg.</li><li>Packed versus unpacked arrays; when would you use a queue?</li><li>Blocking versus nonblocking assignment and race conditions.</li><li>Shallow copy versus deep copy in class objects.</li><li>Constraint implication, solve-before and soft constraints.</li><li>Virtual interface, modport and clocking block.</li><li>Immediate versus concurrent assertion.</li><li>Code coverage versus functional coverage.</li></ol></div></details>
