@@ -362,6 +362,146 @@ window.lessonContent = {
     "Record seed, test, configuration, source revision, simulator options and result. Reduce excessive logging in large regressions and preserve failing seeds.",
     "Define smoke, nightly and sign-off suites for an APB/AXI block.",
     "// smoke: reset + basic read/write\n// nightly: random traffic + errors + multiple seeds\n// sign-off: requirement coverage + assertions + reviewed exclusions"
+  ],
+  [
+    "UVM block-level and integration-level reuse",
+    "At block level, an environment usually contains the agents needed to exercise the DUT's exposed interfaces, plus checking and coverage components. At subsystem level, those block environments can be reused inside a larger environment. Interfaces that are no longer externally driven should be configured as passive or omitted, while the remaining top-level interfaces continue to generate traffic. This is vertical reuse: preserve the verified block-level infrastructure and adapt its configuration to the integration boundary.",
+    "Keep the same protocol agent reusable. Change its configuration and connectivity at integration level rather than duplicating its protocol implementation.",
+    "For a peripheral subsystem with APB and SPI blocks, identify which agents remain active and which become passive.",
+    "// Block level: APB and SPI agents active\n// Subsystem level: internal SPI agent passive; external APB agent active"
+  ],
+  [
+    "SystemVerilog package organization for UVM",
+    "A protocol agent's related classes are commonly grouped in a SystemVerilog package: sequence items, sequences, driver, monitor, sequencer, configuration and agent. The environment package imports the agent package, and the test package imports the environment package. This creates clear namespaces and compile dependencies, and helps the same agent be reused by multiple environments.",
+    "Keep package dependencies acyclic and compile lower-level protocol packages before env and test packages.",
+    "Sketch package dependencies for an APB agent, APB environment and APB test.",
+    "package apb_agent_pkg; import uvm_pkg::*; `include \"uvm_macros.svh\"; // item, driver, monitor, sequencer, agent endpackage"
+  ],
+  [
+    "DUT interface connection and virtual-interface setup",
+    "The static top module instantiates the DUT and SystemVerilog interfaces. Before run_test(), it places virtual-interface handles into configuration space. During build, the test retrieves those handles and assigns them to agent configuration objects; the driver and monitor then obtain the interface through that configuration. This keeps class-based components independent of static module hierarchy.",
+    "Use a correctly typed virtual interface and check every config_db get() result. The cookbook emphasizes passing the handle through configuration objects instead of having each leaf component search global configuration space.",
+    "Write the top-level set() and test-level get() flow for an APB interface.",
+    "// top module\nuvm_config_db#(virtual apb_if)::set(null,\"uvm_test_top\",\"APB_vif\",APB);\n// test build_phase\nif (!uvm_config_db#(virtual apb_if)::get(this,\"\",\"APB_vif\",cfg.vif)) `uvm_fatal(\"NOVIF\",\"APB vif missing\")"
+  ],
+  [
+    "Nested configuration objects and scalable setup",
+    "A test can build configuration objects for the environment and each agent, configure their options, attach virtual interfaces, and then store the agent configurations inside the environment configuration. The environment passes each sub-configuration to its child agent. This nested or layered approach mirrors the component hierarchy and makes complex integration setups easier to manage.",
+    "Keep configuration data in configuration objects; avoid scattering unrelated config_db keys throughout the hierarchy. Validate required handles before connecting components.",
+    "Create an env_config containing apb_agent_config and spi_agent_config handles.",
+    "class env_config extends uvm_object;\n  `uvm_object_utils(env_config)\n  apb_agent_config apb_cfg;\n  spi_agent_config spi_cfg;\n  function new(string name=\"env_config\"); super.new(name); endfunction\nendclass"
+  ],
+  [
+    "Factory override strategy and reusable base tests",
+    "The factory can substitute a requested base class with a derived implementation when an object or component is created. Set overrides before the target instance is constructed. A base test can centralize common environment construction and configuration, while derived tests override selected configuration methods or choose specialized sequences.",
+    "Use type overrides for broad substitution and instance overrides when only a specific hierarchy path should change. Keep test-specific behavior out of reusable agents where possible.",
+    "Use a derived error-injection driver in one test without editing the base environment.",
+    "// Before creating the agent/driver:\nmy_driver::type_id::set_type_override(error_inject_driver::get_type());"
+  ],
+  [
+    "Analysis connections and zero-time transaction broadcast",
+    "A monitor publishes observed transaction objects through an analysis port. One producer can connect to multiple consumers, such as a scoreboard and coverage collector. When the monitor writes a transaction, each connected subscriber's write() method is called; this is a transaction-level broadcast and does not consume simulation time.",
+    "Analysis communication is naturally one-to-many. Consumers should treat the published transaction as observed data and avoid modifying a shared object unexpectedly; clone when independent ownership is required.",
+    "Connect one monitor to both a scoreboard and a coverage subscriber.",
+    "mon.ap.connect(sb.analysis_export);\nmon.ap.connect(cov.analysis_export);"
+  ],
+  [
+    "Predictor, scoreboard and metric analyzer roles",
+    "A predictor calculates the response expected from the stimulus or observed inputs. A scoreboard compares predicted behavior with DUT-observed transactions. A metric analyzer or coverage component records whether meaningful scenarios and protocol features occurred. Keeping these responsibilities distinct makes failures easier to diagnose: prediction errors, DUT mismatches and coverage holes are different problems.",
+    "Define the source of truth for expected data and decide which monitor streams feed each checker. Do not let coverage collection replace correctness checking.",
+    "For a read transaction, show which component predicts data, which compares it, and which samples coverage.",
+    "// monitor -> predictor -> expected queue\n// output monitor -> scoreboard comparison\n// monitor -> functional coverage subscriber"
+  ],
+  [
+    "UVM end-of-test and objection control",
+    "The testbench must know when stimulus and checking are complete. Objections allow components or sequences to keep a runtime phase alive while work is outstanding. Raise an objection before launching finite activity and drop it when the activity and any required checking are complete. An objection leak can prevent the simulation from ending; dropping too early can terminate the test before responses arrive.",
+    "Track ownership of every raised objection. Account for outstanding bus responses and scoreboard drain before declaring completion.",
+    "Write a finite test sequence that raises and drops the phase objection around its work.",
+    "task run_phase(uvm_phase phase);\n  phase.raise_objection(this);\n  seq.start(env.agent.seqr);\n  wait(env.sb.outstanding == 0);\n  phase.drop_objection(this);\nendtask"
+  ],
+  [
+    "Sequence arbitration, priority, lock and grab",
+    "When multiple sequences request service from one sequencer, arbitration chooses which request is sent next. Priority can influence selection, while lock and grab mechanisms let a sequence reserve sequencer access for a critical multi-item operation. These mechanisms are useful for atomic protocol sequences, but excessive reservation can starve other sequences.",
+    "Use arbitration deliberately. Release locks and grabs on every normal and error path, and avoid using them where ordinary sequencing is sufficient.",
+    "Two sequences share an APB sequencer; decide when a configuration sequence should temporarily reserve it.",
+    "// Conceptual flow:\n// config_seq: lock -> program related registers -> unlock\n// traffic_seq: waits for sequencer arbitration"
+  ],
+  [
+    "Driver use models: unidirectional, bidirectional and pipelined",
+    "A simple driver accepts a request, performs the bus operation and completes the item. A bidirectional driver may also return response information to the originating sequence. A pipelined driver must distinguish accepting a request from completing its response, because several transactions can be in flight. The driver architecture must match the protocol's acceptance and completion rules.",
+    "For pipelined protocols, preserve transaction identity and do not call item_done at a point that falsely implies the bus response has completed if the chosen API model requires completion semantics.",
+    "Compare a simple APB transfer with an AXI-like pipelined request/response flow.",
+    "// Simple: get_next_item(req); drive(); item_done();\n// Pipelined: accept requests, track IDs, return responses when each completes"
+  ],
+  [
+    "Sequence layering, virtual sequences and virtual sequencers",
+    "Sequence layering lets a higher-level scenario reuse lower-level protocol sequences rather than directly creating every bus item. A virtual sequence coordinates activity on multiple sequencers, such as programming registers over APB while starting data movement on an AXI interface. A virtual sequencer holds handles to the real sequencers but does not itself drive pins.",
+    "Use a virtual sequence for cross-interface coordination; keep protocol-specific transfers in reusable child sequences.",
+    "Coordinate APB configuration and AXI traffic from one virtual sequence.",
+    "task body();\n  apb_cfg_seq.start(p_sequencer.apb_sqr);\n  axi_dma_seq.start(p_sequencer.axi_sqr);\nendtask"
+  ],
+  [
+    "Interrupt and signal-wait stimulus",
+    "Some scenarios are driven by external events rather than a fixed transaction count. A sequence can wait for a signal or interrupt through a suitable virtual-interface-based mechanism or event notification, then continue with follow-up transactions. This is useful for interrupt service, ready/busy signaling and asynchronous completion flows.",
+    "Avoid hard-coded delays when the specification defines an observable event. Include timeout handling so a missing interrupt does not hang the test forever.",
+    "Write a sequence concept that waits for an interrupt and then reads a status register.",
+    "// Wait for interrupt with a bounded timeout,\n// then issue a status-register read and check the cause."
+  ],
+  [
+    "RAL model structure, maps, fields and unusual registers",
+    "The register model represents hardware registers and fields at a higher abstraction than raw bus transfers. A block contains registers and maps; registers contain fields with access policies and reset values. Some registers have unusual behavior such as write-one-to-clear, read-clear or fields with side effects, so their access policy and prediction behavior must reflect the specification.",
+    "Do not assume every register is ordinary read/write storage. Model access policy, reset value, volatile behavior and side effects from the register specification.",
+    "Model a status register with a write-one-to-clear interrupt bit.",
+    "// Example intent: status.interrupt_pending is W1C\n// Writing 1 clears the bit; writing 0 leaves it unchanged."
+  ],
+  [
+    "RAL model coverage and memory stimulus",
+    "A register model can support coverage of register/field access and configuration combinations. Memory stimulus can be generated through memory abstractions rather than manually constructing bus-level transfers. Coverage should answer whether required registers, fields, access modes and meaningful value combinations were exercised.",
+    "Define which register accesses and configurations matter; avoid collecting huge, low-value cross products without a verification goal.",
+    "Plan coverage for reset values, read/write access and key mode fields in a control register.",
+    "// Cover: access kind x register region x mode\n// Add bins for reset, legal modes and documented reserved behavior"
+  ],
+  [
+    "RAL built-in sequences and configuration",
+    "The cookbook describes built-in register sequences for tasks such as checking reset values and exercising register/memory data paths. Register-model configuration can also represent a desired device mode and transfer those values into the DUT. Built-in sequences must be selectively disabled or adapted where register attributes or hardware side effects make generic tests inappropriate.",
+    "Review each register's semantics before running generic RAL tests. Exclude or customize destructive, clear-on-read, write-only and side-effect registers as required by the design spec.",
+    "Select suitable RAL tests for a normal control register and a read-clear status register.",
+    "// Run reset and bit-bash style checks only where register semantics permit.\n// Exclude or customize read-clear / write-only fields."
+  ],
+  [
+    "Co-emulation and split transactors",
+    "The cookbook introduces testbench acceleration through co-emulation. A common architectural idea is to separate synthesizable signal-driving or sampling logic from class-based testbench code, using a defined transaction API between them. Split transactors allow high-level UVM stimulus to communicate with a hardware-side BFM while keeping protocol timing close to the emulated DUT.",
+    "Plan the transaction boundary carefully: keep cycle-accurate work on the synthesizable side and high-level scenario generation/checking on the class-based side.",
+    "Identify which parts of an APB agent are transaction-level and which parts must execute cycle-by-cycle.",
+    "// UVM sequence -> transaction API -> synthesizable BFM -> DUT pins"
+  ],
+  [
+    "UVM Connect and SystemC interoperability",
+    "The cookbook includes UVM Connect as a way to connect SystemVerilog/UVM components with SystemC components. Interoperability requires agreed transaction types, conversion rules and connection APIs so that each side interprets fields and timing consistently.",
+    "Define transaction mapping and ownership at the language boundary. Validate widths, signedness, enums and time units during conversion.",
+    "Map a SystemVerilog bus transaction to an equivalent SystemC transaction record.",
+    "// SV transaction {addr, write, data}\n// Convert to matching SystemC transaction fields"
+  ],
+  [
+    "UVM Express: incremental testbench development",
+    "The UVM Express section presents an incremental path from a DUT and basic BFM to tests, functional coverage and constrained-random stimulus. The key learning is to build verification capability in stages rather than attempting a fully featured environment immediately.",
+    "Start with a working directed test, then add reusable BFM structure, checking, coverage and constrained randomization in controlled steps.",
+    "List the minimum stages to turn a simple directed test into a reusable UVM-style environment.",
+    "// DUT + BFM -> directed tests -> checker -> coverage -> constrained-random tests"
+  ],
+  [
+    "UVM coding guidelines and common debug practice",
+    "The cookbook's guidelines and debug sections emphasize consistency, clear component boundaries, useful reporting and disciplined naming. Use the UVM reporting system with appropriate verbosity, inspect component topology when construction or configuration is wrong, and record the test and configuration used for reproducibility.",
+    "Treat warnings as actionable. For hangs, inspect objections and driver-sequencer handshakes; for missing stimulus, inspect sequence start and arbitration; for null handles, inspect configuration and build order.",
+    "Create a debug checklist for a test that hangs after the first transaction.",
+    "// Check: sequence started? grant received? driver got item?\n// item_done called? objection dropped? config handles valid?"
+  ],
+  [
+    "UVM command-line controls and regression reproducibility",
+    "UVM command-line processing supports selecting tests, controlling verbosity and supplying user-defined plusargs. A regression record should preserve the test name, seed, simulator options, configuration and source revision so a failure can be reproduced.",
+    "Use a consistent naming convention for custom plusargs and avoid ambiguous or undocumented run controls.",
+    "Write a run command that selects a test and sets medium verbosity.",
+    "// simv +UVM_TESTNAME=apb_smoke_test +UVM_VERBOSITY=UVM_MEDIUM"
   ]
 ],
   "sva": [
