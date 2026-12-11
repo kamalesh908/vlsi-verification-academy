@@ -57,14 +57,14 @@ window.lessonContent = {
   "uvm": [
   [
     "UVM overview and verification architecture",
-    "UVM is a SystemVerilog class-library methodology for building reusable, transaction-level testbenches. A typical environment contains an agent, scoreboard and coverage collector; the test configures and starts stimulus.",
-    "Separate test intent, transaction generation, pin-level driving, passive observation and checking. Understand the difference between a component and an object.",
+    "Universal Verification Methodology (UVM) is a standardized class-library methodology built on SystemVerilog. It gives verification teams a common way to organize stimulus, drivers, monitors, checking and coverage. Instead of writing one large procedural testbench, the environment is divided into reusable objects and components. A test selects the scenario; sequences create transactions; sequencers arbitrate them; drivers convert transactions to pin activity; monitors reconstruct completed transfers; scoreboards compare actual behavior with predicted behavior; coverage collectors measure whether planned scenarios occurred. UVM improves reuse across tests, blocks and projects, but it does not automatically verify a design: the verification plan, stimulus, checkers and coverage model still need to be designed carefully.",
+    "A UVM testbench separates five responsibilities: (1) scenario selection in the test, (2) transaction generation in sequences, (3) pin-level activity in drivers, (4) passive sampling in monitors, and (5) correctness checking in scoreboards/assertions. Components extend uvm_component and participate in the testbench hierarchy and phase schedule. Objects extend uvm_object and represent data or reusable non-hierarchical behavior; sequence items and sequences are objects. This distinction matters because components are created with a parent and have phases, while objects are usually created by a component or sequence and do not appear as hierarchy nodes.",
     "Draw a block diagram for an APB testbench and label every UVM component.",
     "class apb_test extends uvm_test;\n  `uvm_component_utils(apb_test)\n  apb_env env;\n  function new(string name, uvm_component parent);\n    super.new(name,parent);\n  endfunction\n  function void build_phase(uvm_phase phase);\n    super.build_phase(phase);\n    env = apb_env::type_id::create(\"env\", this);\n  endfunction\nendclass"
   ],
   [
     "UVM testbench hierarchy and component creation",
-    "Components are created through the UVM factory and form a hierarchy using parent-child relationships. build_phase is commonly used to construct the environment.",
+    "The usual hierarchy is uvm_test_top → test → environment → agent(s) → sequencer, driver and monitor, with scoreboard and coverage components commonly placed under the environment. The test is selected at simulation start, often with +UVM_TESTNAME. Each child component is created with type_id::create(name, parent), which registers it under its parent and allows factory overrides. The top-level SystemVerilog module instantiates the DUT and interface, places the virtual interface into uvm_config_db, and calls run_test(). Keep protocol-specific logic inside the agent and reusable checking at environment level.",
     "uvm_test_top is the root test instance. Components have names and parent handles; objects such as sequence items do not occupy component hierarchy.",
     "Create test, environment, agent, sequencer, driver and monitor hierarchy for a UART.",
     "class uart_env extends uvm_env;\n  `uvm_component_utils(uart_env)\n  uart_agent agent;\n  function void build_phase(uvm_phase phase);\n    super.build_phase(phase);\n    agent = uart_agent::type_id::create(\"agent\", this);\n  endfunction\nendclass"
@@ -85,56 +85,56 @@ window.lessonContent = {
   ],
   [
     "UVM sequence item and transaction modeling",
-    "A sequence item is a uvm_sequence_item that represents a transaction such as a bus read or write. Fields should describe protocol intent rather than pin toggles.",
+    "A sequence item is the transaction-level data object exchanged between a sequence, sequencer and driver. For an APB transfer it may contain address, direction, write data, read data, byte enables and response status. Declare fields as rand when stimulus should randomize them, then constrain legal protocol combinations (for example, aligned addresses or legal burst lengths). Register the class with the factory using `uvm_object_utils or the field automation macros. Keep transaction intent independent of pin timing: the driver decides when setup/access signals change, while the item describes what transfer is requested.",
     "Register fields with field macros when useful; implement constraints and a useful do_print or convert2string for debug.",
     "Create an APB item with address, data, write/read control and a constraint for word alignment.",
     "class apb_item extends uvm_sequence_item;\n  rand bit [31:0] addr, data;\n  rand bit write;\n  constraint aligned_c { addr[1:0] == 0; }\n  `uvm_object_utils_begin(apb_item)\n    `uvm_field_int(addr, UVM_ALL_ON)\n    `uvm_field_int(data, UVM_ALL_ON)\n    `uvm_field_int(write, UVM_ALL_ON)\n  `uvm_object_utils_end\n  function new(string name=\"apb_item\"); super.new(name); endfunction\nendclass"
   ],
   [
     "Sequence basics: start_item and finish_item",
-    "A sequence creates transactions and sends them to a sequencer. start_item requests arbitration; after randomization or field assignment, finish_item sends the item to the driver.",
+    "A sequence is a reusable scenario that creates one or more sequence items. Its body() task defines the order and relationship of transactions. The common explicit flow is: create the item, call start_item(req) to request sequencer arbitration, randomize or assign fields after grant, then call finish_item(req) to send it to the driver. The sequence does not directly toggle DUT pins. This separation lets the same sequence run on different compatible agents and lets tests combine sequences into larger scenarios. Check the return value of randomize() so an unsatisfiable constraint set does not silently create invalid stimulus.",
     "A sequence is a uvm_sequence object, not a component. Use `uvm_do macros only when their behavior is understood; explicit calls aid debug.",
     "Write a sequence that sends one write followed by one read.",
     "task body();\n  apb_item req;\n  req = apb_item::type_id::create(\"req\");\n  start_item(req);\n  assert(req.randomize() with { write == 1; });\n  finish_item(req);\nendtask"
   ],
   [
     "Sequencer-driver handshake and get_next_item",
-    "The sequencer arbitrates sequence requests. The driver obtains an item, drives the interface and calls item_done when the transfer is complete.",
+    "The sequencer is the traffic controller between one or more sequences and a driver. When several sequences request an item, the sequencer applies its arbitration policy and grants one request. In the pull model, the driver calls get_next_item(req), performs the bus transfer, and calls item_done() exactly once for that item. The item_done call completes the handshake and allows the sequence to continue. If it is omitted, the sequence may remain blocked and the driver may not receive the next item. Never call get_next_item again while a previous item is still outstanding.",
     "get_next_item/ item_done is a pull handshake. Do not call get_next_item again before completing the previous item.",
     "Describe what happens if item_done is omitted and how it affects subsequent sequence items.",
     "task run_phase(uvm_phase phase);\n  forever begin\n    seq_item_port.get_next_item(req);\n    drive_transfer(req);\n    seq_item_port.item_done();\n  end\nendtask"
   ],
   [
     "Driver architecture and virtual interface",
-    "The driver translates a transaction into pin-level protocol activity using a virtual interface. It should implement reset and protocol timing correctly.",
+    "The driver is an active component that converts a transaction into signal-level activity. It obtains a virtual interface from configuration, waits for reset release, receives items from the sequencer, drives protocol phases using the interface clocking block, waits for completion/ready, and reports the item as done. Keep timing and pin ownership here—not inside the sequence. A robust driver also handles reset during an active transfer, protocol wait states, response information and clean shutdown. The driver should not predict expected data; that belongs in the reference model or scoreboard.",
     "Keep protocol driving in the driver; avoid putting DUT pin toggling inside sequences. Obtain the virtual interface through configuration.",
     "Implement an APB write driver task with setup and access phases.",
     "task drive_transfer(apb_item tr);\n  vif.cb.sel <= 1;\n  vif.cb.enable <= 0;\n  vif.cb.addr <= tr.addr;\n  vif.cb.wdata <= tr.data;\n  @(vif.cb);\n  vif.cb.enable <= 1;\n  do @(vif.cb); while (!vif.cb.ready);\n  vif.cb.sel <= 0;\n  vif.cb.enable <= 0;\nendtask"
   ],
   [
     "Monitor architecture and transaction reconstruction",
-    "A monitor passively samples interface signals and reconstructs completed transactions. It publishes transactions through an analysis port for scoreboard and coverage subscribers.",
+    "A monitor never drives DUT pins. It samples interface signals at a well-defined clocking event, recognizes protocol handshakes, and reconstructs a transaction only when the specification says a transfer has occurred. For a ready/valid interface, a transfer normally occurs on a clock edge where valid and ready are both high. The monitor copies the sampled address, control, data and response into a transaction object, then broadcasts it through an analysis_port. Monitors are commonly kept active even when an agent is configured as passive, because passive agents still need to observe traffic.",
     "Monitor should not drive DUT signals. Sample at a race-free clocking event and publish only protocol-defined transfers.",
     "Write monitor pseudocode for capturing an APB transfer when select, enable and ready are high.",
     "if (vif.mon_cb.sel && vif.mon_cb.enable && vif.mon_cb.ready) begin\n  apb_item tr = apb_item::type_id::create(\"tr\");\n  tr.addr  = vif.mon_cb.addr;\n  tr.write = vif.mon_cb.write;\n  tr.data  = vif.mon_cb.write ? vif.mon_cb.wdata : vif.mon_cb.rdata;\n  ap.write(tr);\nend"
   ],
   [
     "Agent: active and passive configurations",
-    "An agent groups sequencer, driver and monitor. An active agent generates and drives traffic; a passive agent only monitors an interface.",
+    "An agent is a reusable container for one protocol interface. In UVM_ACTIVE mode it typically creates a sequencer, driver and monitor and connects the sequencer to the driver's seq_item_port. In UVM_PASSIVE mode it creates only the monitor, allowing a subsystem environment to observe traffic without driving it. The mode is usually controlled by an agent configuration object or uvm_config_db. This active/passive switch makes the same agent reusable at block level (active stimulus) and SoC level (passive observation).",
     "Use is_active configuration to reuse the same agent for system-level observation and block-level stimulus. A passive agent normally has no driver or sequencer.",
     "Configure one AXI agent as active and a second interface agent as passive.",
     "if (get_is_active() == UVM_ACTIVE) begin\n  seqr = uvm_sequencer#(axi_item)::type_id::create(\"seqr\", this);\n  drv  = axi_driver::type_id::create(\"drv\", this);\nend\nmon = axi_monitor::type_id::create(\"mon\", this);"
   ],
   [
     "Environment and test classes",
-    "The environment instantiates agents, scoreboards, coverage and virtual sequencers as needed. Tests configure the environment and choose scenarios.",
+    "The environment (uvm_env) is the integration layer for reusable verification components. Its build_phase creates agents, scoreboards, coverage subscribers, predictors and optional virtual sequencers. Its connect_phase wires analysis ports, exports, FIFOs and sequencer handles. The environment should describe the structure of the verification system, not a single test scenario. A smoke test, error test and random test can all reuse the same environment while selecting different sequences and configuration settings.",
     "Keep reusable infrastructure in env/agent classes and scenario-specific intent in tests/sequences.",
     "Create a test that configures an agent and starts a directed sequence.",
     "class smoke_test extends base_test;\n  `uvm_component_utils(smoke_test)\n  task run_phase(uvm_phase phase);\n    phase.raise_objection(this);\n    basic_seq.start(env.apb_agent.seqr);\n    phase.drop_objection(this);\n  endtask\nendclass"
   ],
   [
     "TLM connections: ports, exports and imps",
-    "UVM TLM interfaces connect components without hard-coding their implementation. Ports initiate communication; exports forward interfaces; imps implement methods.",
+    "Transaction-Level Modeling (TLM) connects components through typed interfaces instead of direct hierarchical calls. A port is the initiating side of a connection, an export forwards an interface, and an imp provides the implementation. Connections are normally made in connect_phase after components have been created. For example, a monitor's uvm_analysis_port can connect to a scoreboard's uvm_analysis_imp. The transaction type on both sides must match. TLM makes components easier to replace, reuse and connect to multiple subscribers.",
     "Use matching transaction types and connect ports in connect_phase. Analysis ports broadcast; blocking put/get ports have different flow control.",
     "Trace a monitor analysis port connection to a scoreboard write implementation.",
     "uvm_analysis_imp#(apb_item, apb_scoreboard) analysis_export;\nfunction void write(apb_item tr);\n  observed_q.push_back(tr);\nendfunction"
@@ -148,28 +148,28 @@ window.lessonContent = {
   ],
   [
     "Scoreboard and reference model",
-    "A scoreboard checks DUT behavior against expected behavior. A predictor/reference model computes expected results; observed transactions are compared using queues, IDs or protocol ordering.",
+    "A scoreboard is the self-checking center of a verification environment. It receives observed transactions from monitors and compares them with expected transactions or values. Expected behavior may come from a reference model, a predictor, a transaction-level memory model, or a precomputed test vector. For in-order protocols, queues are often sufficient: enqueue expected results and compare them with responses in order. For out-of-order protocols, use IDs/tags and associative storage. Report missing, unexpected, duplicate and mismatched responses with enough context to reproduce the failure. Do not compare transactions merely because they arrived close together; define the protocol's matching rule.",
     "Define matching rules for in-order and out-of-order protocols. Report mismatches with transaction context and avoid comparing unrelated transactions.",
     "Build an in-order FIFO scoreboard with expected and actual queues.",
     "function void write_actual(apb_item tr);\n  if (expected_q.size() == 0)\n    `uvm_error(\"SB\", \"Unexpected response\")\n  else if (tr.data !== expected_q.pop_front())\n    `uvm_error(\"SB\", \"Data mismatch\")\nendfunction"
   ],
   [
     "Functional coverage in UVM",
-    "Coverage collectors subscribe to observed transactions and sample covergroups. Coverage should measure specification features, not merely duplicate code coverage.",
+    "Functional coverage answers: have the important features and combinations from the verification plan actually occurred? A UVM coverage subscriber commonly implements write(transaction) and samples a covergroup after a completed transaction is observed. Useful coverpoints include operation type, address region, burst length, response status, privilege, alignment and boundary conditions. Cross coverage checks combinations such as read/write × response type. Avoid sampling only generated intent if the DUT may reject or transform the request; sample the behavior that the requirement says must be covered. Coverage complements scoreboards and assertions—it does not prove correctness by itself.",
     "Sample after a meaningful transaction completes. Cover operation type, address regions, response status, burst sizes and relevant crosses.",
     "Create bins for read/write and response status, then cross them.",
     "covergroup apb_cg with function sample(bit wr, bit err);\n  cp_wr: coverpoint wr;\n  cp_err: coverpoint err;\n  wr_err: cross cp_wr, cp_err;\nendgroup"
   ],
   [
     "Factory registration and type overrides",
-    "The factory creates registered UVM objects and components. A type override substitutes one implementation globally; an instance override targets a selected hierarchy path.",
+    "The UVM factory decouples the requested class type from the implementation actually created. Register factory-controlled classes with the appropriate utility macro and construct them with type_id::create rather than new. A type override replaces every factory creation of a base type within its scope; an instance override replaces only creations matching a specified instance path. Apply overrides before the target component/object is created, usually in the test's build_phase. Factory overrides are useful for substituting a protocol driver, monitor or sequence item for error injection without editing the reusable environment.",
     "Use factory creation methods instead of new for factory-controlled types. Overrides must be set before the target object is created.",
     "Override a base driver with an error-injection driver for one agent instance.",
     "axi_driver::type_id::set_inst_override(\n  error_axi_driver::get_type(),\n  \"uvm_test_top.env.agent.drv\");"
   ],
   [
     "uvm_config_db: setting and getting configuration",
-    "uvm_config_db passes configuration such as virtual interfaces, active/passive mode and agent parameters through hierarchy paths.",
+    "uvm_config_db is a typed configuration mechanism for passing settings down the component hierarchy. A top module commonly calls set() to publish a virtual interface before run_test(); a driver or monitor calls get() in build_phase to retrieve it. The type parameter must match exactly, and the instance path/field name must match the set operation. Prefer a configuration object when an agent has several related settings (active/passive mode, timeout, protocol options) rather than scattering many individual fields. Always check the return value of get() and issue a uvm_fatal when a required interface is missing.",
     "Set configuration before the component retrieves it. Use matching field names, types and scope; check get() return status.",
     "Set a virtual interface from the top module and retrieve it in the driver.",
     "// top module\nuvm_config_db#(virtual apb_if)::set(null,\n  \"uvm_test_top.env.agent*\", \"vif\", apb_if_inst);\n// driver build_phase\nif (!uvm_config_db#(virtual apb_if)::get(this,\"\",\"vif\",vif))\n  `uvm_fatal(\"NOVIF\", \"APB virtual interface not set\")"
